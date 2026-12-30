@@ -285,14 +285,51 @@ def topic_frame(topics: dict) -> pd.DataFrame:
     ])
 
 
-def read_uploaded_dataset(uploaded) -> pd.DataFrame:
+DELIMITER_OPTIONS = {
+    "Otomatis (deteksi dari file)": None,
+    "Koma ( , )": ",",
+    "Titik koma ( ; )": ";",
+    "Tab": "\t",
+}
+
+ENCODING_OPTIONS = {
+    "Otomatis (UTF-8, cadangan Latin-1)": None,
+    "UTF-8": "utf-8-sig",
+    "Latin-1": "latin-1",
+}
+
+
+def read_uploaded_dataset(uploaded, delimiter_label: str,
+                          encoding_label: str) -> pd.DataFrame:
     name = uploaded.name.lower()
+    raw = uploaded.getvalue()
+    delimiter = DELIMITER_OPTIONS[delimiter_label]
+    encoding = ENCODING_OPTIONS[encoding_label]
+    # Encoding otomatis: coba UTF-8 dulu, lalu Latin-1 (umum dari Excel lama).
+    encodings = [encoding] if encoding else ["utf-8-sig", "latin-1"]
     if name.endswith(".txt"):
-        lines = uploaded.getvalue().decode("utf-8", errors="ignore").splitlines()
+        last_error = None
+        for enc in encodings:
+            try:
+                lines = raw.decode(enc).splitlines()
+                break
+            except UnicodeDecodeError as exc:
+                last_error = exc
+        else:
+            raise last_error
         return pd.DataFrame({"teks": [line for line in lines if line.strip()]})
     if name.endswith((".xlsx", ".xls")):
-        return pd.read_excel(uploaded)
-    return pd.read_csv(uploaded, encoding="utf-8-sig")
+        return pd.read_excel(io.BytesIO(raw))
+    last_error = None
+    for enc in encodings:
+        try:
+            if delimiter is None:
+                return pd.read_csv(io.BytesIO(raw), sep=None,
+                                   engine="python", encoding=enc)
+            return pd.read_csv(io.BytesIO(raw), sep=delimiter, encoding=enc)
+        except UnicodeDecodeError as exc:
+            last_error = exc
+    raise last_error
 
 
 def stage1(language: str):
@@ -324,17 +361,43 @@ def stage1(language: str):
             col3.caption("Export xlsx butuh openpyxl.")
     if source == "Gunakan Dataset Contoh":
         df = example_df
+        st.caption(
+            "Pengaturan dataset contoh: pemisah koma, encoding UTF-8. "
+            "Pengaturan pemisah kolom dan encoding untuk file unggahan "
+            "tersedia pada pilihan \"Unggah Dataset Sendiri\"."
+        )
     else:
+        with st.expander("⚙️ Pengaturan Dataset (pemisah kolom & encoding)",
+                         expanded=True):
+            set_col1, set_col2 = st.columns(2)
+            delimiter_label = set_col1.selectbox(
+                "Pemisah kolom CSV:", list(DELIMITER_OPTIONS))
+            encoding_label = set_col2.selectbox(
+                "Encoding file:", list(ENCODING_OPTIONS))
+            st.caption(
+                "Default otomatis cocok untuk kebanyakan file. CSV hasil "
+                "Excel Indonesia sering memakai pemisah titik koma; file "
+                "lama bisa memakai encoding Latin-1. Pengaturan ini tidak "
+                "berpengaruh pada file Excel (.xlsx). Penghapusan tanda "
+                "baca diatur terpisah di Tahap 2."
+            )
         uploaded = st.file_uploader(
             "Unggah file dataset Anda di sini:", type=["txt", "csv", "xlsx", "xls"])
         if uploaded is None:
             st.warning("⚠️ Silakan unggah file dataset (.txt, .csv, atau .xlsx) pada kotak di atas untuk memulai simulasi.")
             return None
         try:
-            df = read_uploaded_dataset(uploaded)
+            df = read_uploaded_dataset(uploaded, delimiter_label, encoding_label)
         except Exception as exc:
-            st.error(f"Dataset gagal dibaca: {exc}")
+            st.error(
+                f"Dataset gagal dibaca: {exc}. Coba ubah pemisah kolom "
+                "atau encoding pada Pengaturan Dataset di atas."
+            )
             return None
+        st.success(
+            f"Dataset terbaca: {len(df)} baris, {len(df.columns)} kolom "
+            f"({', '.join(map(str, df.columns))})."
+        )
     if df.empty:
         st.error("Dataset kosong.")
         return None
