@@ -1,0 +1,65 @@
+{
+  "dataset": "Artikel klarifikasi hoaks Komdigi",
+  "jumlah_dokumen": 1535,
+  "kolom_teks": "teks",
+  "preprocessing": {
+    "hapus_link_counter": true,
+    "hapus_html": true,
+    "hapus_url": true,
+    "hapus_mention_hashtag": true,
+    "hapus_angka": true,
+    "hapus_tanda_baca": true,
+    "hapus_emoji": true,
+    "case_folding": true,
+    "normalisasi_slang": true,
+    "stopwords": "Bahasa Indonesia Sastrawi + stopword templat Komdigi",
+    "stemming": false,
+    "panjang_token_minimum": 3
+  },
+  "filter_kosakata": {
+    "min_df": 5,
+    "max_df": 0.5,
+    "keep_n": 5000,
+    "ukuran_kosakata": 2327
+  },
+  "rata_rata_token_per_dokumen": 71.13550488599348,
+  "jumlah_topik_final": 7,
+  "random_state": 42,
+  "evaluasi_jumlah_topik": [
+    {
+      "jumlah_topik": 5,
+      "coherence_lda": 0.5190111594840925,
+      "coherence_nmf": 0.854235210034761
+    },
+    {
+      "jumlah_topik": 6,
+      "coherence_lda": 0.533063705295567,
+      "coherence_nmf": 0.8299780727844098
+    },
+    {
+      "jumlah_topik": 7,
+      "coherence_lda": 0.5652546440825458,
+      "coherence_nmf": 0.7991271734796251
+    },
+    {
+      "jumlah_topik": 8,
+      "coherence_lda": 0.5258929492432199,
+      "coherence_nmf": 0.8098733320992584
+    },
+    {
+      "jumlah_topik": 9,
+      "coherence_lda": 0.5108130070408117,
+      "coherence_nmf": 0.8148173897565781
+    },
+    {
+      "jumlah_topik": 10,
+      "coherence_lda": 0.5208996516586291,
+      "coherence_nmf": 0.8195474496428954
+    }
+  ],
+  "coherence_c_v_final": {
+    "lda": 0.5652546440825458,
+    "nmf": 0.7991271734796251
+  },
+  "catatan": "Coherence c_v bukan akurasi. K=7 dipilih sebagai kompromi antara coherence dan interpretabilitas topik; hasil K lain tetap dilaporkan."
+}
